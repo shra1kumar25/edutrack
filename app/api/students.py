@@ -19,7 +19,7 @@ router = APIRouter(prefix="/students", tags=["Students"])
 def create_student(
     student: StudentCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(principal_admin_only)
+    current_user: User = Depends(professor_access)
 ):
     existing = db.query(Student).filter(
         Student.email == student.email
@@ -43,7 +43,22 @@ def get_students(
     current_user: User = Depends(professor_access)
 ):
     return db.query(Student).all()
+@router.get("/me", response_model=StudentResponse)
+def get_my_student_profile(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(student_access)
+):
+    student = db.query(Student).filter(
+        Student.user_id == current_user.id
+    ).first()
 
+    if not student:
+        raise HTTPException(
+            status_code=404,
+            detail="Student profile not found"
+        )
+
+    return student
 
 @router.get("/{student_id}", response_model=StudentResponse)
 def get_student(

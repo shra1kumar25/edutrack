@@ -8,7 +8,8 @@ from app.schemas.user import UserCreate, UserLogin, UserResponse, TokenResponse
 from app.security.auth import (
     hash_password,
     verify_password,
-    create_access_token
+    create_access_token,
+    get_current_user
 )
 
 router = APIRouter(
@@ -32,11 +33,11 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
         )
 
     new_user = User(
-    username=user_data.username,
-    email=user_data.email,
-    hashed_password=hash_password(user_data.password),
-    role="student"
-        )
+        username=user_data.username,
+        email=user_data.email,
+        hashed_password=hash_password(user_data.password),
+        role="student"
+    )
 
     db.add(new_user)
     db.commit()
@@ -73,3 +74,10 @@ def login_user(user_data: UserLogin, db: Session = Depends(get_db)):
         "access_token": access_token,
         "token_type": "bearer"
     }
+
+
+@router.get("/me", response_model=UserResponse)
+def get_my_profile(
+    current_user: User = Depends(get_current_user)
+):
+    return current_user
